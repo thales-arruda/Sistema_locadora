@@ -1,38 +1,49 @@
-import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.io.Console;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("Teste");
-        Filial filial = new Filial(
-            1, "Natal Centro", "Rua das Flores", "12B",
-            "Centro", "Natal", "RN", "59000000"
-);
+        Console terminal = System.console();
+        if (terminal == null) {
+            System.out.println("Execute pelo terminal do VS Code.");
+            return;
+        }
 
-        Usuario usuario = new Usuario(
-        1, "Ana", "ana@exemplo.com", "000000000", "senha-teste"
-        );
-        Cliente cliente = new Cliente(1, usuario, "01234567890", LocalDate.of(2027, 6, 30));
+        String usuario = terminal.readLine("Usuário do PostgreSQL: ");
+        char[] senha = terminal.readPassword("Senha do PostgreSQL: ");
+        if (usuario == null || senha == null) {
+            return;
+        }
 
-        Veiculo carro = new CarroPasseio(
-            1, "ABC1D23", "Fiat", "Argo", 2024, 20000,
-            new BigDecimal("120.00"), 5, 300, TipoCarroceria.HATCH
-);
-        Veiculo utilitario = new Utilitario(
-            2, "DEF4G56", "Fiat", "Strada", 2024, 18000,
-            new BigDecimal("160.00"), 650, 800
-);
-        Veiculo van = new Van(
-            3, "GHI7J89", "Renault", "Master", 2024, 25000,
-            new BigDecimal("240.00"), 15
-);
-            BigDecimal tarifaPorKm = new BigDecimal("1.00");
-            System.out.println(carro.calcularTaxaQuilometragem(4, 350, tarifaPorKm));       // 0.00
-            System.out.println(utilitario.calcularTaxaQuilometragem(4, 350, tarifaPorKm));  // 50.00
-            System.out.println(van.calcularTaxaQuilometragem(4, 350, tarifaPorKm));
+        String url = "jdbc:postgresql://localhost:5432/lp2_locadora";
 
-            System.out.println(usuario.temPerfilCliente());       // true
-            System.out.println(usuario.senhaConfere("senha-teste")); // true   // false
-            System.out.println(filial.getNome()); // Natal Centro
+        try (Connection conexao = DriverManager.getConnection(url, usuario, new String(senha))) {
+            while (true) {
+                System.out.println("\n=== LOCADORA ===");
+                System.out.println("1 - Entrar como cliente");
+                System.out.println("2 - Entrar como funcionário");
+                System.out.println("0 - Sair");
+
+                String opcao = terminal.readLine("Escolha: ");
+                if (opcao == null || opcao.trim().equals("0")) {
+                    break;
+                }
+
+                switch (opcao.trim()) {
+                    case "1":
+                        new MenuCliente().executar(conexao, terminal);
+                        break;
+                    case "2":
+                        new MenuFuncionario().executar(conexao, terminal);
+                        break;
+                    default:
+                        System.out.println("Opção inválida.");
+                }
+            }
+        } catch (SQLException erro) {
+            System.out.println("Não foi possível conectar ao banco ou verificar o login.");
+        }
     }
 }
